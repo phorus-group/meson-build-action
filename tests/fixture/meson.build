@@ -1,0 +1,7 @@
+project('fixture', 'c')
+suffix = meson.get_external_property('suffix', 'native')
+conf = configuration_data()
+conf.set_quoted('GREETING', get_option('greeting'))
+conf.set_quoted('LLVM', get_option('native_llvm_path'))
+configure_file(output : 'config.h', configuration : conf)
+executable('hello-' + suffix, 'hello.c', install : true)

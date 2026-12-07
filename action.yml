@@ -1,0 +1,124 @@
+name: Meson Build Action
+description: A GitHub Action to build a Meson project on a macOS runner, once per cross file
+
+inputs:
+  working-directory:
+    description: "Directory with meson.build"
+    required: false
+    default: "."
+  brew-packages:
+    description: "Space-separated Homebrew packages to install before the build"
+    required: false
+    default: ""
+  cross-files:
+    description: "Space-separated cross files, relative to working-directory. Each gets its own build. Empty makes one native build"
+    required: false
+    default: ""
+  native-file:
+    description: "Native file, relative to working-directory"
+    required: false
+    default: ""
+  meson-options:
+    description: "Space-separated options passed to meson setup"
+    required: false
+    default: ""
+  build-type:
+    description: "Meson build type"
+    required: false
+    default: "release"
+  llvm-pin:
+    description: "Tag of llvm-project to build and pass to meson, such as llvmorg-15.0.7. Empty builds no LLVM"
+    required: false
+    default: ""
+  llvm-arch:
+    description: "Architecture of the LLVM build"
+    required: false
+    default: "x86_64"
+  llvm-option:
+    description: "Meson option that receives the path of the LLVM build"
+    required: false
+    default: "native_llvm_path"
+  build-directory:
+    description: "Directory of the builds, relative to working-directory"
+    required: false
+    default: "build"
+  install-directory:
+    description: "When set, meson install runs into this directory as prefix"
+    required: false
+    default: ""
+  artifact-name:
+    description: "Name of the uploaded build artifact"
+    required: false
+    default: "meson-build"
+
+runs:
+  using: composite
+  steps:
+    - name: "Install Homebrew packages"
+      shell: bash
+      env:
+        PACKAGES: meson ninja cmake ${{ inputs.brew-packages }}
+      run: |
+        read -r -a packages <<< "$PACKAGES"
+        brew install "${packages[@]}"
+
+    - name: "Restore LLVM"
+      if: ${{ inputs.llvm-pin != '' }}
+      id: llvm-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/llvm-${{ inputs.llvm-pin }}-${{ inputs.llvm-arch }}
+        key: llvm-${{ inputs.llvm-pin }}-${{ inputs.llvm-arch }}-${{ runner.os }}
+
+    - name: "Build LLVM"
+      if: ${{ inputs.llvm-pin != '' && steps.llvm-cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      env:
+        PREFIX: ${{ runner.temp }}/llvm-${{ inputs.llvm-pin }}-${{ inputs.llvm-arch }}
+        TAG: ${{ inputs.llvm-pin }}
+        ARCH: ${{ inputs.llvm-arch }}
+      run: '"$GITHUB_ACTION_PATH/scripts/llvm.sh" "$PREFIX" "$TAG" "$ARCH"'
+
+    - name: "Run meson setup, compile and install"
+      id: build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        SOURCE_DIR: "."
+        BUILD_DIR: ${{ inputs.build-directory }}
+        CROSS_FILES: ${{ inputs.cross-files }}
+        NATIVE_FILE: ${{ inputs.native-file }}
+        MESON_OPTIONS: ${{ inputs.meson-options }}
+        BUILD_TYPE: ${{ inputs.build-type }}
+        LLVM_PATH: ${{ inputs.llvm-pin != '' && format('{0}/llvm-{1}-{2}', runner.temp, inputs.llvm-pin, inputs.llvm-arch) || '' }}
+        LLVM_OPTION: ${{ inputs.llvm-option }}
+        INSTALL_DIR: ${{ inputs.install-directory }}
+      run: |
+        start=$(date +%s)
+        "$GITHUB_ACTION_PATH/scripts/build.sh"
+        echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+
+    - name: "Report build"
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        echo "## Meson build" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Metric | Value |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Result | ${{ steps.build.outcome }} |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Seconds | ${{ steps.build.outputs.seconds }} |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Free disk | $(df -h . | awk 'NR==2 {print $4}') |" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: "Pack build output"
+      shell: bash
+      env:
+        OUTPUT_DIR: ${{ inputs.install-directory != '' && inputs.install-directory || format('{0}/{1}', inputs.working-directory, inputs.build-directory) }}
+        ARCHIVE: ${{ runner.temp }}/${{ inputs.artifact-name }}.tar
+      run: tar -cf "$ARCHIVE" -C "$OUTPUT_DIR" .
+
+    - name: "Upload build artifact"
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/${{ inputs.artifact-name }}.tar
+        if-no-files-found: error
