@@ -39,7 +39,7 @@ The shell lines use options that BSD and GNU tools share, and run with the `bash
     cross-files: build-win64.txt build-win32.txt
     native-file: .github/native-x86_64.txt
     meson-options: -Dwine_install_path=wine
-    llvm-pin: llvmorg-15.0.7
+    llvm-pin: llvmorg-<version>
     install-directory: dist
 ```
 
