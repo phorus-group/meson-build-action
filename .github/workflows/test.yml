@@ -1,0 +1,27 @@
+name: "Test"
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Script tests
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install meson ninja
+      - run: tests/run.sh
+
+  action:
+    name: Action on the fixture
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          working-directory: tests/fixture
+          artifact-name: fixture-build
