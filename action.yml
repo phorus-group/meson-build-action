@@ -35,9 +35,9 @@ inputs:
     required: false
     default: "x86_64"
   llvm-option:
-    description: "Meson option that receives the path of the LLVM build"
+    description: "Meson option that receives the path of the LLVM build. Needed with llvm-pin"
     required: false
-    default: "native_llvm_path"
+    default: ""
   build-directory:
     description: "Directory of the builds, relative to working-directory"
     required: false

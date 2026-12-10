@@ -19,8 +19,9 @@ result.
 ## What this action does
 
 - Installs `meson`, `ninja`, `cmake` and the Homebrew packages of `brew-packages`.
-- With `llvm-pin`, builds that tag of `llvm-project` for `llvm-arch` with the flags of DXMT's own CI,
-  keeps it in the Actions cache, and passes its path to the Meson option `llvm-option`.
+- With `llvm-pin`, builds the core libraries of that tag of `llvm-project` for `llvm-arch`, with no
+  code generator and no tools, keeps them in the Actions cache, and passes their path to the Meson
+  option `llvm-option`.
 - Runs `meson setup`, `meson compile` and, with `install-directory`, `meson install` once per cross
   file of `cross-files`, each in `<build-directory>/<cross file name>`, or once for the runner
   itself when `cross-files` is empty.
@@ -35,11 +36,11 @@ The shell lines use options that BSD and GNU tools share, and run with the `bash
 ```yaml
 - uses: phorus-group/meson-build-action@main
   with:
-    brew-packages: mingw-w64
-    cross-files: build-win64.txt build-win32.txt
-    native-file: .github/native-x86_64.txt
-    meson-options: -Dwine_install_path=wine
+    brew-packages: pkg-config
+    cross-files: cross-arm64.txt cross-x86_64.txt
+    meson-options: -Dtests=false
     llvm-pin: llvmorg-<version>
+    llvm-option: llvm_path
     install-directory: dist
 ```
 
@@ -55,7 +56,7 @@ The shell lines use options that BSD and GNU tools share, and run with the `bash
 | `build-type` | `release` | Meson build type |
 | `llvm-pin` | | Tag of `llvm-project` to build, empty for none |
 | `llvm-arch` | `x86_64` | Architecture of that LLVM build |
-| `llvm-option` | `native_llvm_path` | Meson option that gets the LLVM path |
+| `llvm-option` | | Meson option that gets the LLVM path, needed with `llvm-pin` |
 | `build-directory` | `build` | Directory of the builds, relative to `working-directory` |
 | `install-directory` | | Prefix of `meson install`, which runs only when this is set |
 | `artifact-name` | `meson-build` | Name of the uploaded artifact |
