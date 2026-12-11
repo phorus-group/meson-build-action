@@ -9,27 +9,11 @@ result.
 
 ## Table of contents
 
-- [What this action does](#what-this-action-does)
 - [Usage](#usage)
 - [Inputs](#inputs)
 - [Building and contributing](#building-and-contributing)
 
 ---
-
-## What this action does
-
-- Installs `meson`, `ninja`, `cmake` and the Homebrew packages of `brew-packages`.
-- With `llvm-pin`, builds the core libraries of that tag of `llvm-project` for `llvm-arch`, with no
-  code generator and no tools, keeps them in the Actions cache, and passes their path to the Meson
-  option `llvm-option`.
-- Runs `meson setup`, `meson compile` and, with `install-directory`, `meson install` once per cross
-  file of `cross-files`, each in `<build-directory>/<cross file name>`, or once for the runner
-  itself when `cross-files` is empty.
-- Writes the result, the build time and the free disk space to the step summary.
-- Packs `install-directory`, or the build directory without it, into `<artifact-name>.tar` and
-  uploads it as the artifact `artifact-name`.
-
-The shell lines use options that BSD and GNU tools share, and run with the `bash` 3.2 of macOS.
 
 ## Usage
 
@@ -63,8 +47,7 @@ The shell lines use options that BSD and GNU tools share, and run with the `bash
 
 ## Building and contributing
 
-`tests/run.sh` runs the build script on the fixture project in `tests/fixture`, once without and
-once with two cross files.
+Run the tests with `tests/run.sh`.
 
 ## Authors and acknowledgment
 
