@@ -9,7 +9,7 @@ build_root="$(cd "$build_root" && pwd)"
 read -r -a cross_files <<< "${CROSS_FILES:-}"
 read -r -a meson_options <<< "${MESON_OPTIONS:-}"
 if [ -n "${LLVM_PATH:-}" ]; then
-  meson_options+=("-D${LLVM_OPTION:-native_llvm_path}=$LLVM_PATH")
+  meson_options+=("-D${LLVM_OPTION:?LLVM_OPTION names the Meson option for the LLVM path}=$LLVM_PATH")
 fi
 if [ -n "${NATIVE_FILE:-}" ]; then
   meson_options+=("--native-file" "$source_dir/$NATIVE_FILE")

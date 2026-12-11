@@ -1,2 +1,2 @@
 option('greeting', type : 'string', value : 'hello')
-option('native_llvm_path', type : 'string', value : '')
+option('llvm_path', type : 'string', value : '')
